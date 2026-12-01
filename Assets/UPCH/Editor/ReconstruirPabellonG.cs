@@ -13,14 +13,17 @@ namespace UPCH.Campus.Editor
         const string Art = "Assets/UPCH/Arte/Edificios/G/";
         const float ClassroomWidth = 19.56f, Depth = 20.76f, H = 3.55f;
         static Material concrete, brick, glass, dark, metal, wood, floor, leaf;
+        const float AuditoriumRoof = 9.95f;
+        const float BathRear = -13.95f;
+        static readonly Rect Atrium = Rect.MinMaxRect(-4.50f,-1.25f,-1.30f,1.40f);
 
         [MenuItem("Tools/UPCH/Construir G - aulas y auditorio")]
         public static void Run()
         {
-            concrete = Material("G_Concreto", new Color(.86f,.86f,.84f), "Concreto_G.png");
+            concrete = Material("G_Concreto", new Color(.78f,.79f,.77f), "Concreto_G.png");
             brick = Material("G_Ladrillo", Color.white, "Ladrillo_G.png");
-            glass = Material("G_Vidrio",new Color(.36f,.43f,.43f));
-            dark = Material("G_Vidrio_oscuro",new Color(.11f,.14f,.15f));
+            glass = Material("G_Vidrio",new Color(.40f,.48f,.48f,.42f));
+            dark = Material("G_Vidrio_oscuro",new Color(.16f,.21f,.22f,.68f));
             metal = Material("G_Acero",new Color(.48f,.50f,.49f));
             wood = Material("G_Carpinteria",new Color(.37f,.17f,.075f));
             floor = Material("G_Pavimento",new Color(.53f,.53f,.49f));
@@ -36,20 +39,24 @@ namespace UPCH.Campus.Editor
                 // page axis in the primitive helpers, then rotate into survey axes.
                 // The south approach still faces +X, toward Parque central.
                 root.localRotation = Quaternion.Euler(0,-90,0);
-                root.localPosition = new Vector3(0,.90f,3.5f);
+                // Register the 1:100 detailed plan against the U-01 campus footprint.
+                // Bath west edge returns to the surveyed envelope beside Wu;
+                // classroom north/south datum is the original survey break at 2.293 m.
+                // Ground slab top is the campus paving datum (0), with no basement.
+                root.localPosition = new Vector3(1.60f,0,2.2931f);
                 BuildClassrooms(root);
                 BuildCirculation(root);
                 BuildAuditorium(root);
                 BuildExterior(root);
                 PrefabUtility.SaveAsPrefabAsset(asset,PathG);
                 AssetDatabase.SaveAssets();
-                Debug.Log("G_SAVED_A01_A04: no basement; classrooms 0/3.55/7.10, polygonal auditorium, independent stairs/lifts, entrance facing campus centre (+X).");
+                Debug.Log("G_CORRECTED_1130: ground at 0; measured 22.72m auditorium width, open protected atrium, Wu passage restored, classrooms 19.56x20.76m; entry +X.");
                 var inst=GameObject.Find("G - Aulas y auditorio");
                 if(inst && SceneView.lastActiveSceneView)
                 {
                     SceneView.lastActiveSceneView.in2DMode=false;
                     SceneView.lastActiveSceneView.orthographic=false;
-                    SceneView.lastActiveSceneView.LookAt(inst.transform.position+new Vector3(4,4,0),Quaternion.Euler(18,-90,0),37);
+                    SceneView.lastActiveSceneView.LookAt(inst.transform.position+new Vector3(4,4,0),Quaternion.Euler(24,-90,0),25);
                 }
             }
             finally { PrefabUtility.UnloadPrefabContents(asset); }
@@ -62,12 +69,24 @@ namespace UPCH.Campus.Editor
             bool created = !m;
             if(created) m=new Material(Shader.Find("Universal Render Pipeline/Lit")){name=name};
             m.SetColor("_BaseColor",color);
-            m.SetFloat("_Smoothness",name.Contains("Vidrio")?.86f:.13f);
+            bool isGlass = name.Contains("Vidrio");
+            m.SetFloat("_Smoothness",isGlass?.88f:.20f);
+            m.SetFloat("_Surface",isGlass?1:0);
+            m.SetFloat("_SrcBlend",isGlass?5:1);
+            m.SetFloat("_DstBlend",isGlass?10:0);
+            m.SetFloat("_SrcBlendAlpha",1);
+            m.SetFloat("_DstBlendAlpha",isGlass?10:0);
+            m.SetFloat("_ZWrite",isGlass?0:1);
+            if(isGlass) m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); else m.DisableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+            m.SetOverrideTag("RenderType",isGlass?"Transparent":"Opaque");
+            m.renderQueue=isGlass?3000:2000;
+            m.SetShaderPassEnabled("ShadowCaster",!isGlass);
             m.SetFloat("_Metallic",name.Contains("Vidrio")?.22f:0);
             if(texture!=null)
             {
                 m.SetTexture("_BaseMap",AssetDatabase.LoadAssetAtPath<Texture2D>(Art+texture));
-                m.SetTextureScale("_BaseMap",texture.Contains("Ladrillo")?new Vector2(4,2):new Vector2(2,2));
+                m.SetTextureScale("_BaseMap",Vector2.one);
             }
             if(created)AssetDatabase.CreateAsset(m,path); else EditorUtility.SetDirty(m);
             return m;
@@ -130,7 +149,7 @@ namespace UPCH.Campus.Editor
         }
 
         static void Band(Transform p,string name,float x,float z,float y,float h,float width,Material m)
-        { Box(p,name,new Vector3(x,y+h/2,z),new Vector3(width,h,.20f),m,m!=glass); }
+        { Box(p,name,new Vector3(x,y+h/2,z),new Vector3(width,h,.20f),m==brick?BrickAtScale(width,h):m,m!=glass); }
 
         static void EndElevation(Transform p,float y,float height,int level)
         {
@@ -138,9 +157,9 @@ namespace UPCH.Campus.Editor
             for(int i=0;i<6;i++)
             {
                 float z=-Depth/2+bay*(i+.5f);
-                Box(p,"Testero_ladrillo_inferior",new Vector3(ClassroomWidth,y+.45f,z),new Vector3(.20f,.90f,bay-.20f),brick,true);
+                Box(p,"Testero_ladrillo_inferior",new Vector3(ClassroomWidth,y+.45f,z),new Vector3(.20f,.90f,bay-.20f),BrickAtScale(bay-.20f,.90f),true);
                 Box(p,"Testero_ventana",new Vector3(ClassroomWidth,y+1.35f,z),new Vector3(.20f,.90f,bay-.20f),glass,false);
-                Box(p,"Testero_ladrillo_superior",new Vector3(ClassroomWidth,y+(1.80f+height)/2,z),new Vector3(.20f,height-1.80f,bay-.20f),brick,true);
+                Box(p,"Testero_ladrillo_superior",new Vector3(ClassroomWidth,y+(1.80f+height)/2,z),new Vector3(.20f,height-1.80f,bay-.20f),BrickAtScale(bay-.20f,height-1.80f),true);
             }
             for(int i=0;i<=6;i++)
                 Box(p,"Aleta_vertical_testero",new Vector3(ClassroomWidth,y+height/2,-Depth/2+bay*i),new Vector3(.55f,height,.20f),concrete,true);
@@ -150,7 +169,7 @@ namespace UPCH.Campus.Editor
         {
             // A-02: 104/106 north, 103/105 south. A-03: three rooms on each side.
             // A-04: 302/304/306 north, 303/305/307 south, plus 301 in the hall return.
-            float[] north=level==1?new[]{0f,8.86f,19.56f}:level==3?new[]{0f,4.9f,12.05f,19.56f}:new[]{0f,6.0f,12.0f,19.56f};
+            float[] north=level==1?new[]{0f,8.86f,19.56f}:level==3?new[]{0f,11.68f,19.56f}:new[]{0f,6.0f,12.0f,19.56f};
             float[] south=level==1?new[]{0f,9.9f,19.56f}:new[]{0f,4.89f,9.78f,19.56f};
             Rooms(p,y,level,north,-10.25f,-2.0f,true);
             Rooms(p,y,level,south,2.0f,10.25f,false);
@@ -166,7 +185,7 @@ namespace UPCH.Campus.Editor
             for(int r=0;r<xs.Length-1;r++)
             {
                 float a=xs[r],b=xs[r+1];
-                Wall(p,"Tabique_corredor_puerta_aula",new Vector2(a,corridor),new Vector2(b,corridor),y,H,concrete,.18f,1.35f);
+                Wall(p,"Tabique_corredor_puerta_aula",new Vector2(a,corridor),new Vector2(b,corridor),y,H,concrete,Mathf.Min(1.35f/(b-a),.5f),1.35f);
                 if(r>0) Wall(p,"Division_aulas",new Vector2(a,za),new Vector2(a,zb),y,H,concrete);
                 Transform room=Group(p,"Aula_G"+level+"_"+(north?"norte_":"sur_")+r);
                 for(int row=0;row<5;row++)
@@ -177,37 +196,57 @@ namespace UPCH.Campus.Editor
             }
         }
 
+        // Plan stairwell and deliberate atrium stay open; all remaining slabs
+        // are tessellated once so no coplanar duplicate pieces can vibrate.
+        static void GridSlab(Transform p,string name,float y,Rect bounds,params Rect[] openings)
+        {
+            var xs=new SortedSet<float>{bounds.xMin,bounds.xMax};
+            var zs=new SortedSet<float>{bounds.yMin,bounds.yMax};
+            foreach(var r in openings){xs.Add(r.xMin);xs.Add(r.xMax);zs.Add(r.yMin);zs.Add(r.yMax);}
+            var xx=new List<float>(xs);var zz=new List<float>(zs);
+            for(int i=0;i<xx.Count-1;i++)for(int j=0;j<zz.Count-1;j++)
+            {
+                var c=new Vector2((xx[i]+xx[i+1])/2,(zz[j]+zz[j+1])/2);
+                bool skip=false;foreach(var r in openings)if(r.Contains(c))skip=true;
+                if(skip||!bounds.Contains(c))continue;
+                Box(p,name,new Vector3(c.x,y-.10f,c.y),new Vector3(xx[i+1]-xx[i],.20f,zz[j+1]-zz[j]),floor,true);
+            }
+        }
+
         static void BuildCirculation(Transform root)
         {
+            Rect hall=Rect.MinMaxRect(-5.65f,-8.975f,0,7.4f);
+            Rect stair=Rect.MinMaxRect(-5.43f,-6.43f,-.77f,-2.07f);
             for(int l=0;l<3;l++)
             {
                 float y=l*H;
                 Transform p=Group(root,"Nucleo_hall_nivel_"+(l+1));
-                if(l==0)
-                    Box(p,"Suelo_hall_planta_baja_cerrado",new Vector3(-2.825f,-.10f,(-8.975f+7.4f)/2),new Vector3(5.65f,.20f,16.375f),floor,true);
+                if(l==0) GridSlab(p,"Suelo_hall_cota_cero",0,hall);
                 else
                 {
-                    Box(p,"Suelo_hall",new Vector3(-2.825f,y-.10f,(-2.07f+7.40f)/2),new Vector3(5.65f,.20f,9.47f),floor,true);
-                    Box(p,"Suelo_descanso_norte",new Vector3(-2.825f,y-.10f,(-8.975f-6.43f)/2),new Vector3(5.65f,.20f,2.545f),floor,true);
-                    Box(p,"Suelo_lateral_oeste_escalera",new Vector3(-5.54f,y-.10f,-4.25f),new Vector3(.22f,.20f,4.36f),floor,true);
-                    Box(p,"Suelo_lateral_este_escalera",new Vector3(-.385f,y-.10f,-4.25f),new Vector3(.77f,.20f,4.36f),floor,true);
+                    GridSlab(p,"Suelo_hall_alrededor_vacios",y,hall,Atrium,stair);
+                    AtriumGuard(p,y);
                 }
-                Wall(p,"Cierre_hall_oeste_norte",new Vector2(-5.65f,-4.8f),new Vector2(-5.65f,-2),y,H,concrete);
+                Wall(p,"Cierre_hall_oeste_norte",new Vector2(-5.65f,-8.975f),new Vector2(-5.65f,-2),y,H,concrete);
                 Wall(p,"Cierre_hall_oeste_sur",new Vector2(-5.65f,2),new Vector2(-5.65f,7.4f),y,H,concrete);
                 if(l<2)
                 {
-                    Box(p,"Suelo_servicios",new Vector3(-2.825f,y-.10f,-11.8f),new Vector3(5.65f,.20f,5.65f),floor,true);
-                    Wall(p,"Fondo_servicios",new Vector2(-5.65f,-14.625f),new Vector2(0,-14.625f),y,H,concrete);
-                    Wall(p,"Lateral_servicios",new Vector2(0,-14.625f),new Vector2(0,-4.8f),y,H,concrete);
-                    Wall(p,"Cierre_nucleo",new Vector2(-5.65f,-14.625f),new Vector2(-5.65f,-4.8f),y,H,concrete);
+                    GridSlab(p,"Suelo_servicios",y,Rect.MinMaxRect(-5.65f,BathRear,0,-8.975f));
+                    Wall(p,"Fondo_servicios",new Vector2(-5.65f,BathRear),new Vector2(0,BathRear),y,H,concrete);
+                    Wall(p,"Lateral_servicios",new Vector2(0,BathRear),new Vector2(0,-8.975f),y,H,concrete);
+                    Wall(p,"Cierre_nucleo",new Vector2(-5.65f,BathRear),new Vector2(-5.65f,-8.975f),y,H,concrete);
                     Stair(p,"Escalera_2_hall",-3.1f,-4.25f,y,H,2.20f,3.8f);
                     Toilets(p,y,H);
+                    // Actual narrow horizontal service windows on the Wu passage.
+                    foreach(float x in new[]{-4.15f,-1.65f})
+                    {
+                        Box(p,"Ventana_alta_servicios",new Vector3(x,y+2.5f,BathRear-.115f),new Vector3(1.25f,.44f,.035f),dark,false);
+                        Box(p,"Marco_ventana_servicios",new Vector3(x,y+2.75f,BathRear-.13f),new Vector3(1.30f,.035f,.045f),metal,false);
+                    }
                 }
                 else Wall(p,"Cierre_superior_nucleo",new Vector2(-5.65f,-8.975f),new Vector2(0,-8.975f),y,H,concrete);
                 if(l==0)
                 {
-                    // Photograph: open porch under the glazed volume; the double
-                    // door is recessed 2.25 m behind the outer columns.
                     Wall(p,"Puerta_principal_retranqueada",new Vector2(-5.65f,5.15f),new Vector2(0,5.15f),0,3.15f,concrete,.5f,3.6f);
                     UnityEngine.Object.DestroyImmediate(p.Find("Puerta_principal_retranqueada_hoja").gameObject);
                     foreach(float x in new[]{-4.60f,-1.05f})
@@ -219,9 +258,27 @@ namespace UPCH.Campus.Editor
                 foreach(float x in new[]{-5.65f,0})
                     Box(p,"Pilar_hall",new Vector3(x,y+H/2,7.4f),new Vector3(.30f,H,.45f),concrete,true);
             }
-            Box(root,"Cubierta_hall",new Vector3(-2.825f,3*H-.10f,(-8.975f+7.4f)/2),new Vector3(5.65f,.20f,16.375f),concrete,true);
-            Box(root,"Techo_servicios_NTT_7.10",new Vector3(-2.825f,7.0f,-11.8f),new Vector3(5.65f,.20f,5.65f),concrete,true);
+            GridSlab(root,"Cubierta_hall_patio_abierto",3*H,hall,Atrium);
+            AtriumGuard(root,3*H);
+            GridSlab(root,"Cubierta_SSHH_NTT_7.10",2*H,Rect.MinMaxRect(-5.65f,BathRear,0,-8.975f));
+            foreach(float z in new[]{BathRear,-8.975f})RoofRails(root,new Vector2(-5.65f,z),new Vector2(0,z),2*H);
+            RoofRails(root,new Vector2(-5.65f,BathRear),new Vector2(-5.65f,-8.975f),2*H);
             RoofRails(root,new Vector2(-5.65f,7.4f),new Vector2(0,7.4f),3*H);
+            Transform patio=Group(root,"Patio_central_abierto_sin_sotano_3.20x2.65m");
+            foreach(float z in new[]{Atrium.yMin,Atrium.yMax})
+                Box(patio,"Borde_jardin",new Vector3(Atrium.center.x,.12f,z),new Vector3(Atrium.width,.24f,.10f),concrete,true);
+            foreach(float x in new[]{Atrium.xMin,Atrium.xMax})
+                Box(patio,"Borde_jardin",new Vector3(x,.12f,Atrium.center.y),new Vector3(.10f,.24f,Atrium.height),concrete,true);
+            Box(patio,"Tierra_patio",new Vector3(Atrium.center.x,.015f,Atrium.center.y),new Vector3(Atrium.width-.12f,.025f,Atrium.height-.12f),leaf,false);
+            for(int i=0;i<6;i++)Shrub(patio,new Vector3(-4.05f+(i%3)*1.0f,.25f,-.65f+(i/3)*1.3f),.68f);
+        }
+
+        static void AtriumGuard(Transform p,float y)
+        {
+            Rail(p,new Vector3(Atrium.xMin,y,Atrium.yMin),new Vector3(Atrium.xMax,y,Atrium.yMin));
+            Rail(p,new Vector3(Atrium.xMin,y,Atrium.yMax),new Vector3(Atrium.xMax,y,Atrium.yMax));
+            Rail(p,new Vector3(Atrium.xMin,y,Atrium.yMin),new Vector3(Atrium.xMin,y,Atrium.yMax));
+            Rail(p,new Vector3(Atrium.xMax,y,Atrium.yMin),new Vector3(Atrium.xMax,y,Atrium.yMax));
         }
 
         static void HallGlazing(Transform p,float y)
@@ -238,34 +295,53 @@ namespace UPCH.Campus.Editor
 
         static void Toilets(Transform p,float y,float h)
         {
-            Wall(p,"Division_SSHH",new Vector2(-5.5f,-11.8f),new Vector2(-.15f,-11.8f),y,h,concrete);
+            Wall(p,"Division_SSHH",new Vector2(-5.5f,-11.45f),new Vector2(-.15f,-11.45f),y,h,concrete);
             Wall(p,"Acceso_SSHH",new Vector2(-5.5f,-8.98f),new Vector2(-.15f,-8.98f),y,h,concrete,.8f,.95f);
             for(int i=0;i<4;i++)
             {
-                float z=-13.9f+i*.95f;
+                float z=-13.55f+i*.90f;
                 Box(p,"Cabina_SSHH",new Vector3(-4.0f,y+1.05f,z),new Vector3(1.25f,2.10f,.065f),concrete,true);
                 Box(p,"Inodoro",new Vector3(-4.8f,y+.24f,z+.35f),new Vector3(.42f,.48f,.63f),concrete,true);
                 Box(p,"Lavatorio",new Vector3(-.6f,y+.85f,z+.35f),new Vector3(.42f,.16f,.45f),concrete,true);
             }
         }
 
-        static readonly Vector2[] Theatre={new Vector2(-26.9f,-4.1f),new Vector2(-23.3f,-5.5f),new Vector2(-23.3f,-8.0f),new Vector2(-10.9f,-12.7f),new Vector2(-7.9f,-5.9f),new Vector2(-7.9f,5.9f),new Vector2(-10.9f,12.7f),new Vector2(-23.3f,8),new Vector2(-23.3f,5.5f),new Vector2(-26.9f,4.1f)};
+        // A-04 vector wall centre-lines converted at 72/2.54 points per metre.
+        // The former 25.40 m auditorium width was excessive; actual main corners
+        // are 22.72 m apart. Keep the stage neck, chamfers and 2.45 m hall link.
+        static readonly Vector2[] Theatre={
+            new Vector2(-26.97f,-4.10f),new Vector2(-23.28f,-5.49f),
+            new Vector2(-22.89f,-5.49f),new Vector2(-22.89f,-7.34f),
+            new Vector2(-10.81f,-11.36f),new Vector2(-8.09f,-5.49f),
+            new Vector2(-8.09f,5.49f),new Vector2(-10.81f,11.36f),
+            new Vector2(-22.89f,7.34f),new Vector2(-22.89f,5.49f),
+            new Vector2(-23.28f,5.49f),new Vector2(-26.97f,4.10f)};
         static void BuildAuditorium(Transform root)
         {
             Transform p=Group(root,"Auditorio_y_anfiteatros_poligonales");
             Polygon(p,"Suelo_anfiteatros",Theatre,-.20f,0,floor);
             Polygon(p,"Entrepiso_auditorio",Theatre,3.35f,3.55f,floor);
-            Polygon(p,"Cubierta_auditorio",Theatre,10.45f,10.65f,concrete);
+            Polygon(p,"Cubierta_auditorio",Theatre,AuditoriumRoof-.20f,AuditoriumRoof,concrete);
             for(int i=0;i<Theatre.Length;i++)
             {
                 Vector2 a=Theatre[i],b=Theatre[(i+1)%Theatre.Length];
-                bool entry=i==4;
-                Wall(p,"Cerramiento_concreto_auditorio",a,b,0,entry?H:3*H,concrete,entry?.5f:-1,2.0f);
-                if(entry) Wall(p,"Acceso_auditorio_segundo",a,b,3.55f,7.10f,concrete,.5f,2.0f);
-                if(!entry) ConcreteJoints(p,a,b,0,3*H);
-                RoofRails(p,a,b,10.65f);
+                bool entry=i==5;
+                Wall(p,"Cerramiento_concreto_auditorio",a,b,0,entry?H:AuditoriumRoof,concrete,entry?.5f:-1,2.0f);
+                if(entry) Wall(p,"Acceso_auditorio_segundo",a,b,H,AuditoriumRoof-H,concrete,.5f,2.0f);
+                // Slim cast-concrete fins follow the plan's splayed structural grid.
+                // Texture carries the formwork; no thin coplanar joint strips.
+                if(i==3||i==7)
+                {
+                    Vector2 d=(b-a).normalized,n=new Vector2(d.y,-d.x);
+                    for(float t=1.6f;t<(b-a).magnitude;t+=1.6f)
+                    {
+                        Vector2 q=a+d*t+n*.12f;
+                        Piece(p,"Pilar_auditorio_concreto",q,0,AuditoriumRoof,.20f,.35f,concrete,Mathf.Atan2(d.x,d.y)*Mathf.Rad2Deg);
+                    }
+                }
+                RoofRails(p,a,b,AuditoriumRoof);
             }
-            Wall(p,"Separacion_anfiteatros_1_2",new Vector2(-23.3f,0),new Vector2(-7.9f,0),0,H,concrete);
+            Wall(p,"Separacion_anfiteatros_1_2",new Vector2(-22.89f,0),new Vector2(-8.09f,0),0,H,concrete);
             for(int half=-1;half<=1;half+=2)
             {
                 for(int row=0;row<7;row++)
@@ -283,47 +359,50 @@ namespace UPCH.Campus.Editor
             // Short enclosed passages attach auditorium entrances to the public hall.
             foreach(float y in new[]{0f,H})
             {
-                Box(p,"Paso_auditorio_hall",new Vector3(-6.775f,y-.10f,0),new Vector3(2.25f,.20f,4.0f),floor,true);
-                foreach(int side in new[]{-1,1}) Wall(p,"Muro_paso",new Vector2(-7.9f,side*2),new Vector2(-5.65f,side*2),y,H,concrete);
+                Box(p,"Paso_auditorio_hall",new Vector3(-6.87f,y-.10f,0),new Vector3(2.44f,.20f,4.0f),floor,true);
+                foreach(int side in new[]{-1,1}) Wall(p,"Muro_paso",new Vector2(-8.09f,side*2),new Vector2(-5.65f,side*2),y,H,concrete);
             }
         }
 
         static void BuildExterior(Transform root)
         {
-            // Main approach: the drawing's public level is 0.90 m above the court.
-            Transform p=Group(root,"Accesos_exteriores_hacia_parque_central");
-            int steps=6;float run=.32f;
-            for(int i=0;i<steps;i++)
-            {
-                float top=-.9f+(i+1)*.15f,z=9.32f-(i+.5f)*run;
-                float solidHeight=top+.9f;
-                Box(p,"Escalinata_entrada_G",new Vector3(-2.825f,-.9f+solidHeight/2,z),new Vector3(5.2f,solidHeight,run),concrete,true);
-                Box(p,"Banda_antideslizante_amarilla",new Vector3(-2.825f,top+.003f,z+run/2-.025f),new Vector3(5.1f,.006f,.06f),Material("G_Nariz_escalon_ocre",new Color(.86f,.37f,.08f)),false);
-            }
-            Ramp(p,new Vector3(-6.275f,-.90f,13.7f),new Vector3(-6.275f,0,7.4f),1.25f);
-            Box(p,"Descanso_rampa_acceso",new Vector3(-6.275f,-.10f,6.775f),new Vector3(1.25f,.20f,1.25f),concrete,true);
-            // External stairs visible on the auditorium side in photographs 2 and 3.
-            StraightStair(p,"Escalera_exterior_auditorio",new Vector3(-9.9f,0,12.7f),new Vector3(-6.9f,H,5.9f),1.25f,21);
-            Lift(p,"Ascensor_exterior_accesible",-10.35f,11.0f,-.9f,11.55f);
+            Transform p=Group(root,"Accesos_a_cota_cero_hacia_parque_central");
+            // Deliberate user-requested simplification: public ground at campus 0.
+            // No basement, exterior trench, six-step plinth or redundant ramp.
+            // The existing campus paving is the only ground surface outside G.
+            StraightStair(p,"Escalera_exterior_auditorio",new Vector3(-9.7f,0,11.7f),new Vector3(-6.9f,H,5.9f),1.25f,21);
+            Box(p,"Descanso_escalera_exterior",new Vector3(-6.87f,H-.10f,5.30f),new Vector3(2.44f,.20f,1.20f),concrete,true);
+            Box(p,"Galeria_al_auditorio",new Vector3(-6.87f,H-.10f,3.35f),new Vector3(2.44f,.20f,2.70f),floor,true);
+            Rail(p,new Vector3(-8.09f,H,2),new Vector3(-8.09f,H,5.9f));
+            Rail(p,new Vector3(-5.65f,H,2),new Vector3(-5.65f,H,5.9f));
+            Lift(p,"Ascensor_exterior_accesible",-10.15f,10.60f,0,AuditoriumRoof);
             foreach(float x in new[]{3,8,13,18})
-                Box(p,"Seto_frente_aulas",new Vector3(x,-.48f,11.8f),new Vector3(3.6f,.72f,.70f),leaf,false);
+                for(int j=0;j<4;j++)Shrub(p,new Vector3(x-1.2f+j*.8f,0,11.8f),.72f);
             Box(p,"Placa_pabellon_G",new Vector3(-.12f,1.9f,7.66f),new Vector3(.24f,.33f,.035f),leaf,false);
             Sign(p,"G",new Vector3(-.12f,1.9f,7.69f),.12f);
-            Box(p,"Monolito_nombre_auditorio",new Vector3(.90f,-.55f,10.9f),new Vector3(1.5f,.60f,.20f),concrete,true);
-            Sign(p,"AUDITORIO\nHERNAN SILVA DIAZ",new Vector3(.9f,-.55f,11.015f),.055f);
+            Box(p,"Monolito_nombre_auditorio",new Vector3(.90f,.40f,10.9f),new Vector3(1.9f,.75f,.24f),concrete,true);
+            Sign(p,"AUDITORIO\nHERNAN SILVA DIAZ",new Vector3(.9f,.40f,11.035f),.048f);
         }
 
-        static void ConcreteJoints(Transform p,Vector2 a,Vector2 b,float y,float height)
+        static Material BrickAtScale(float width,float height)
         {
-            Vector2 delta=b-a,dir=delta.normalized,outward=new Vector2(dir.y,-dir.x);
-            Material seam=Material("G_Juntas_concreto",new Color(.58f,.58f,.54f));
-            for(float t=1.2f;t<delta.magnitude;t+=1.2f)
+            string name="G_Ladrillo_"+Mathf.RoundToInt(width*100)+"x"+Mathf.RoundToInt(height*100);
+            var m=Material(name,Color.white,"Ladrillo_G.png");
+            // Texture is four 24cm bricks by sixteen 7cm courses.
+            m.SetTextureScale("_BaseMap",new Vector2(width/.96f,height/1.12f));
+            return m;
+        }
+
+        static void Shrub(Transform p,Vector3 at,float size)
+        {
+            for(int i=0;i<3;i++)
             {
-                Vector2 q=a+dir*t+outward*.12f;
-                Box(p,"Junta_vertical_encofrado",new Vector3(q.x,y+height/2,q.y),new Vector3(.012f,height,.012f),seam,false);
+                var g=GameObject.CreatePrimitive(PrimitiveType.Sphere);g.name="Follaje_seto";g.transform.SetParent(p,false);
+                g.transform.localPosition=new Vector3(at.x+(i-1)*size*.23f,at.y+size*.4f,-at.z);
+                g.transform.localScale=new Vector3(size*.75f,size*(.75f+i*.08f),size*.8f);
+                g.GetComponent<Renderer>().sharedMaterial=leaf;
+                UnityEngine.Object.DestroyImmediate(g.GetComponent<Collider>());
             }
-            for(float h=1.2f;h<height;h+=1.2f)
-                Piece(p,"Junta_horizontal_encofrado",(a+b)/2+outward*.12f,y+h,.012f,delta.magnitude,.012f,seam,Mathf.Atan2(dir.x,dir.y)*Mathf.Rad2Deg,false);
         }
 
         static void Wall(Transform p,string name,Vector2 a,Vector2 b,float y,float height,Material mat,float doorT=-1,float doorWidth=1.0f)
@@ -364,6 +443,7 @@ namespace UPCH.Campus.Editor
         static void StraightStair(Transform p,string name,Vector3 start,Vector3 end,float width,int count)
         {
             Vector3 delta=end-start,flat=new Vector3(delta.x,0,delta.z);float run=flat.magnitude/count;
+            RotatedBox(p,name+"_losa_inclinada",(start+end)/2-Vector3.up*.16f,new Vector3(width,.20f,delta.magnitude),concrete,true,Quaternion.LookRotation(delta));
             for(int i=0;i<count;i++)
             {
                 Vector3 c=start+flat*((i+.5f)/count);float h=delta.y*(i+1)/count;
@@ -379,6 +459,9 @@ namespace UPCH.Campus.Editor
                 Box(p,name+"_pilar",new Vector3(x+sx*.64f,y+height/2,z+sz*.66f),new Vector3(.075f,height,.075f),metal,true);
             foreach(int sx in new[]{-1,1})
                 Box(p,name+"_cerramiento_vidrio",new Vector3(x+sx*.64f,y+height/2,z),new Vector3(.045f,height,1.25f),glass,false);
+            Box(p,name+"_fondo",new Vector3(x,y+height/2,z-.66f),new Vector3(1.25f,height,.045f),glass,false);
+            Box(p,name+"_cabina_suelo",new Vector3(x,y+.04f,z),new Vector3(1.20f,.08f,1.20f),metal,true);
+            Box(p,name+"_cubierta",new Vector3(x,y+height,z),new Vector3(1.35f,.10f,1.40f),metal,true);
             Box(p,name+"_puerta",new Vector3(x,y+1.1f,z+.66f),new Vector3(1.2f,2.2f,.045f),metal,true);
         }
 
