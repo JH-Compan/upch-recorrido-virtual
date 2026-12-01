@@ -36,14 +36,16 @@ namespace UPCH.Campus.Editor
                 // page axis in the primitive helpers, then rotate into survey axes.
                 // The south approach still faces +X, toward Parque central.
                 root.localRotation = Quaternion.Euler(0,-90,0);
-                root.localPosition = new Vector3(0,.90f,3.5f);
+                // Ground crossing at campus datum; preserve develop X/Z placement.
+                root.localPosition = new Vector3(0,0,3.5f);
                 BuildClassrooms(root);
                 BuildCirculation(root);
                 BuildAuditorium(root);
                 BuildExterior(root);
+                CorregirSueloCampusG.Apply(asset);
                 PrefabUtility.SaveAsPrefabAsset(asset,PathG);
                 AssetDatabase.SaveAssets();
-                Debug.Log("G_SAVED_A01_A04: no basement; classrooms 0/3.55/7.10, polygonal auditorium, independent stairs/lifts, entrance facing campus centre (+X).");
+                Debug.Log("G_CROSSING_INTEGRATED: open 2.25m ground crossing; develop auditorium shape and campus terrain preserved; classrooms 0/3.55/7.10, polygonal auditorium, independent stairs/lifts, entrance facing campus centre (+X).");
                 var inst=GameObject.Find("G - Aulas y auditorio");
                 if(inst && SceneView.lastActiveSceneView)
                 {
@@ -197,21 +199,24 @@ namespace UPCH.Campus.Editor
                 if(l<2)
                 {
                     Box(p,"Suelo_servicios",new Vector3(-2.825f,y-.10f,-11.8f),new Vector3(5.65f,.20f,5.65f),floor,true);
-                    Wall(p,"Fondo_servicios",new Vector2(-5.65f,-14.625f),new Vector2(0,-14.625f),y,H,concrete);
-                    Wall(p,"Lateral_servicios",new Vector2(0,-14.625f),new Vector2(0,-4.8f),y,H,concrete);
-                    Wall(p,"Cierre_nucleo",new Vector2(-5.65f,-14.625f),new Vector2(-5.65f,-4.8f),y,H,concrete);
-                    Stair(p,"Escalera_2_hall",-3.1f,-4.25f,y,H,2.20f,3.8f);
-                    Toilets(p,y,H);
+                    if(l>0)
+                    {
+                        Wall(p,"Fondo_servicios",new Vector2(-5.65f,-14.625f),new Vector2(0,-14.625f),y,H,concrete);
+                        Wall(p,"Lateral_servicios",new Vector2(0,-14.625f),new Vector2(0,-4.8f),y,H,concrete);
+                        Wall(p,"Cierre_nucleo",new Vector2(-5.65f,-14.625f),new Vector2(-5.65f,-4.8f),y,H,concrete);
+                    }
+                    Stair(p,"Escalera_2_hall",l==0?-4.42f:-3.1f,-4.25f,y,H,l==0?.95f:2.20f,3.8f);
+                    if(l>0)Toilets(p,y,H);
+                    else foreach(float x in new[]{-5.65f,0})
+                        Box(p,"Pilar_paso_trasero_comedor",new Vector3(x,H/2,-14.625f),new Vector3(.25f,H,.25f),concrete,true);
                 }
                 else Wall(p,"Cierre_superior_nucleo",new Vector2(-5.65f,-8.975f),new Vector2(0,-8.975f),y,H,concrete);
                 if(l==0)
                 {
                     // Photograph: open porch under the glazed volume; the double
                     // door is recessed 2.25 m behind the outer columns.
-                    Wall(p,"Puerta_principal_retranqueada",new Vector2(-5.65f,5.15f),new Vector2(0,5.15f),0,3.15f,concrete,.5f,3.6f);
+                    Wall(p,"Puerta_principal_retranqueada",new Vector2(-5.65f,5.15f),new Vector2(0,5.15f),0,3.15f,concrete,.5f,4.3f);
                     UnityEngine.Object.DestroyImmediate(p.Find("Puerta_principal_retranqueada_hoja").gameObject);
-                    foreach(float x in new[]{-4.60f,-1.05f})
-                        Box(p,"Hoja_vidrio_acceso_abierta",new Vector3(x,1.15f,4.70f),new Vector3(.045f,2.3f,.85f),dark,false);
                     Box(p,"Viga_frontal_portico",new Vector3(-2.825f,3.35f,7.4f),new Vector3(5.65f,.40f,.42f),concrete,true);
                     Box(p,"Techo_portico",new Vector3(-2.825f,3.10f,6.275f),new Vector3(5.35f,.10f,2.25f),concrete,true);
                 }
@@ -290,27 +295,18 @@ namespace UPCH.Campus.Editor
 
         static void BuildExterior(Transform root)
         {
-            // Main approach: the drawing's public level is 0.90 m above the court.
+            // Public ground crossing: no basement plinth, entrance steps or ramp.
+            // Only upper-floor access stairs remain; campus ground stays at zero.
             Transform p=Group(root,"Accesos_exteriores_hacia_parque_central");
-            int steps=6;float run=.32f;
-            for(int i=0;i<steps;i++)
-            {
-                float top=-.9f+(i+1)*.15f,z=9.32f-(i+.5f)*run;
-                float solidHeight=top+.9f;
-                Box(p,"Escalinata_entrada_G",new Vector3(-2.825f,-.9f+solidHeight/2,z),new Vector3(5.2f,solidHeight,run),concrete,true);
-                Box(p,"Banda_antideslizante_amarilla",new Vector3(-2.825f,top+.003f,z+run/2-.025f),new Vector3(5.1f,.006f,.06f),Material("G_Nariz_escalon_ocre",new Color(.86f,.37f,.08f)),false);
-            }
-            Ramp(p,new Vector3(-6.275f,-.90f,13.7f),new Vector3(-6.275f,0,7.4f),1.25f);
-            Box(p,"Descanso_rampa_acceso",new Vector3(-6.275f,-.10f,6.775f),new Vector3(1.25f,.20f,1.25f),concrete,true);
             // External stairs visible on the auditorium side in photographs 2 and 3.
             StraightStair(p,"Escalera_exterior_auditorio",new Vector3(-9.9f,0,12.7f),new Vector3(-6.9f,H,5.9f),1.25f,21);
-            Lift(p,"Ascensor_exterior_accesible",-10.35f,11.0f,-.9f,11.55f);
+            Lift(p,"Ascensor_exterior_accesible",-10.35f,11.0f,0,10.65f);
             foreach(float x in new[]{3,8,13,18})
-                Box(p,"Seto_frente_aulas",new Vector3(x,-.48f,11.8f),new Vector3(3.6f,.72f,.70f),leaf,false);
+                Box(p,"Seto_frente_aulas",new Vector3(x,.36f,11.8f),new Vector3(3.6f,.72f,.70f),leaf,false);
             Box(p,"Placa_pabellon_G",new Vector3(-.12f,1.9f,7.66f),new Vector3(.24f,.33f,.035f),leaf,false);
             Sign(p,"G",new Vector3(-.12f,1.9f,7.69f),.12f);
-            Box(p,"Monolito_nombre_auditorio",new Vector3(.90f,-.55f,10.9f),new Vector3(1.5f,.60f,.20f),concrete,true);
-            Sign(p,"AUDITORIO\nHERNAN SILVA DIAZ",new Vector3(.9f,-.55f,11.015f),.055f);
+            Box(p,"Monolito_nombre_auditorio",new Vector3(.90f,.40f,10.9f),new Vector3(1.5f,.60f,.20f),concrete,true);
+            Sign(p,"AUDITORIO\nHERNAN SILVA DIAZ",new Vector3(.9f,.40f,11.015f),.055f);
         }
 
         static void ConcreteJoints(Transform p,Vector2 a,Vector2 b,float y,float height)
