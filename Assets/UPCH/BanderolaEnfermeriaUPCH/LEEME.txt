@@ -1,0 +1,15 @@
+BANDEROLA DEL PABELLON DE ENFERMERIA - CAYETANO
+
+1. Extraer el ZIP fuera del proyecto.
+2. Copiar BanderolaEnfermeriaUPCH y BanderolaEnfermeriaUPCH.meta a:
+   C:\Proyectos\upch-recorrido-virtual\Assets\UPCH\
+3. Esperar que Unity compile.
+4. Menu UPCH > Banderola Enfermeria > Crear banderola y guardar prefab.
+5. Aparece seleccionada en (0,0,0). Ajustar Position y Rotation para colocarla en la fachada. Separar 1-2 cm de la pared. Guardar Campus con Ctrl+S.
+
+Medida inicial aproximada 1.20 m de ancho x 4.745 m de alto. Puedes cambiar Transform Scale para ajustarla. Frente legible desde -Z local; si se ve invertida, girar Y 180 grados. No usar escala negativa.
+Textura original PNG incluida, material Unlit (sin reaccion a luces), malla plana de dos caras sin collider. El margen blanco de la imagen se excluye por UV, sin editar el PNG ni deformar el diseno. No hay animacion de tela.
+Se guardan material, malla y prefab en Generados/Banderola. Cada ejecucion crea otra carpeta para no sobrescribir ajustes anteriores; no pulsar repetidamente si ya existe en escena.
+No usar Import Package. No modifica otros pabellones ni escenas automaticamente. Al hacer commit incluir la carpeta completa, sus .meta y Campus.unity.
+Es una recreacion visual aproximada de la banderola roja y amarilla de la foto, no un arte oficial institucional. No dice ENFERMERIA: el lema visible es CAYETANO ES MAS QUE CAYETANO.
+Validado: PNG y proporcion; margenes excluidos por UV; estructura ZIP y metadatos unicos. Unity Editor, compilacion C# y Play no ejecutados aqui; revisar consola al copiar.

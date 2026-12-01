@@ -1,0 +1,23 @@
+ACCESO UPCH - LETRERO Y CERCO MODULAR
+
+INSTALACION
+1. Guarda Campus y copia la carpeta AccesoUPCH y AccesoUPCH.meta a:
+   C:\Proyectos\upch-recorrido-virtual\Assets\UPCH\
+   Alternativa: importa Acceso_UPCH_Logo_y_Cerco.unitypackage por Assets > Import Package > Custom Package. Elige solo una forma.
+2. Espera a que Unity compile. Abre UPCH > Acceso y cerco > Abrir generador.
+3. Pulsa Crear letrero y guardar prefab y/o Crear cerco y guardar prefab.
+4. Los objetos aparecen en el origen mundial (0,0,0). Estan seleccionados y la vista se centra en ellos. Ajusta Position y Rotation para ponerlos en tu fachada. No se adivinan coordenadas de tu Campus.
+5. Guarda Campus con Ctrl+S. Los prefabs, mallas y materiales se guardan en AccesoUPCH/Generados. Incluye esa carpeta y sus .meta al hacer commit.
+
+LETRERO
+PNG RGBA 2172 x 724, fondo transparente, ancho inicial 6 m y alto 2 m. Conserva proporcion 3:1. La generacion configura automaticamente la transparencia y un material URP Unlit recortado. Separar el plano 1-2 cm de la fachada para evitar parpadeos. Si se lee al reves, gira Y 180 grados; no uses escala negativa. El frente legible corresponde al lado local -Z. Sin collider. Es una recreacion visual de la foto: los detalles del escudo y su lema no deben tomarse como un original institucional. No es un modelo de letras extruidas.
+
+CERCO
+Inspirado en la malla romboidal oscura senalada a la izquierda del acceso, no en las barras verticales del porton principal.
+Valores iniciales: dos paneles de 2.40 m, puerta derecha de 0.90 m; largo total 5.70 m. Alto del cerco 2.20 m, zocalo opcional 0.15 m y remate inclinado de 0.35 m: altura maxima inicial 2.70 m. El paso vertical/horizontal del patron de rombos es 0.14 m; alambres de 4.6 mm de diametro aproximado. Postes cuadrados de 6.5 cm. Son medidas estimadas, no medidas de levantamiento.
+El zocalo solo queda bajo paneles fijos, no bloquea el umbral de la puerta. La malla es geometria 3D, agrupada por panel; no necesita texturas transparentes. Cada panel tiene un BoxCollider completo para impedir atravesarlo. Las barras de remate no tienen collider. El remate y los tres alambres lisos se colocan sobre los paneles fijos para no interferir con el giro de la puerta. No se modelan puas.
+Para abrir manualmente: expande Cerco_UPCH_Modular > Puerta_Pivote_Girar_Y y cambia su rotacion Y. No se incluye interaccion de apertura en Play. El collider acompana la hoja. No agregar Rigidbody a la raiz.
+Puedes regenerar con otros valores desde el menu; cada ejecucion crea una carpeta nueva y otro objeto. Elimina o desactiva la prueba anterior para evitar duplicados. No altera ni reemplaza edificios existentes.
+
+VALIDACION
+Se verifico el canal alfa de la imagen y los extremos del patron de malla con medidas minimas, iniciales y maximas. No se ejecuto Unity Editor, ni compilacion C# con las librerias de Unity, ni Play. Revisa consola y colliders despues de importar. Compatible por diseno con Unity 6 y URP; usa solo UnityEngine y UnityEditor, sin ProBuilder ni paquetes adicionales.

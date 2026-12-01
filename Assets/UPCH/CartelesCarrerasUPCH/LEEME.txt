@@ -1,0 +1,27 @@
+CARTELES VERTICALES UPCH - 24 TEXTURAS INDIVIDUALES
+
+INSTALACION (SIN UNITYPACKAGE)
+1. Extrae el ZIP fuera del proyecto.
+2. Copia CartelesCarrerasUPCH y CartelesCarrerasUPCH.meta a:
+   C:\Proyectos\upch-recorrido-virtual\Assets\UPCH\
+3. Espera a que Unity compile.
+4. Abre UPCH > Carteles de carreras > Generar los 24 prefabs.
+5. En Project abre Assets/UPCH/CartelesCarrerasUPCH/Generados/Prefabs.
+6. Arrastra cada cartel que necesites a Campus. Ajusta Position y Rotation.
+   El frente legible se ve desde el lado local -Z. Si se lee invertido, gira Y 180 grados.
+   Separalo 1-2 cm de la pared para evitar parpadeo. No uses escala negativa.
+7. Guarda Campus. Para Git incluye esta carpeta completa y todos sus .meta, ademas de Campus.unity.
+
+Cada PNG tiene su propio nombre. Texturas planas opacas, sin pared ni perspectiva de la fotografia. No necesitan transparencia. Puedes usarlas tambien en un Quad y un material URP Unlit con Base Map, color blanco y Tiling 1,1.
+Los 23 carteles normales son de 768x2048 y el largo de 512x3072. La medida inicial de prefab es 0.90x2.40 m; el largo 0.90x5.40 m. Son medidas de colocacion estimadas, ajustables por Transform, no medidas verificadas del edificio.
+El menu genera malla, materiales y prefabs nativos en Generados; no modifica la escena ni coloca edificios. No requiere ProBuilder. Si vuelves a ejecutarlo conserva los prefabs existentes para proteger tus ajustes. Sin collider, animacion ni iluminacion horneada. Material Unlit para conservar legibilidad.
+
+DISENOS
+Nuestras carreras; Ingenieria Industrial; Medicina; Biologia; Administracion; Enfermeria; Radiologia; Farmacia y Bioquimica; Terapia de Audicion, Voz y Lenguaje; Estomatologia; Terapia Ocupacional; Nutricion; Psicologia; Terapia Fisica y Rehabilitacion; Ingenieria Informatica; Educacion; Ingenieria Ambiental; Medicina Veterinaria y Zootecnia; Ingenieria Biomedica; Laboratorio Clinico y Anatomia Patologica; Administracion en Salud; Gestion en Salud Global y Desarrollo; Excelencia Cayetano; Cayetano es mas que Cayetano.
+Los PNG y Catalogo.json conservan tildes y textos completos.
+
+FIDELIDAD
+Recreacion tipografica basada en las cinco fotos; no son artes oficiales de imprenta. Paleta, tipografia, emblema pequeno y motivos de escudos son aproximados. El texto de la banderola larga se completa por contexto porque esta parcialmente oculto en la foto. El rotulo de Salud Global se interpreta desde la foto lejana. No se certifica igualdad pixel a pixel ni identidad grafica oficial. Incluye Vista_Previa.jpg para revisar todos juntos.
+
+VERIFICACION
+Se revisaron 24 archivos unicos, dimensiones, tildes, texto completo y margenes. Se genero una prueba visual de conjunto. No se ejecuto Unity Editor ni se compilo el script contra las librerias de Unity; comprobar consola tras copiar. No se incluye .unitypackage para evitar el problema de la ventana de importacion anterior.
