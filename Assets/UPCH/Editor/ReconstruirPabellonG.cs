@@ -48,9 +48,10 @@ namespace UPCH.Campus.Editor
                 BuildCirculation(root);
                 BuildAuditorium(root);
                 BuildExterior(root);
+                CorregirSueloCampusG.Apply(asset);
                 PrefabUtility.SaveAsPrefabAsset(asset,PathG);
                 AssetDatabase.SaveAssets();
-                Debug.Log("G_CORRECTED_1130: ground at 0; measured 22.72m auditorium width, open protected atrium, Wu passage restored, classrooms 19.56x20.76m; entry +X.");
+                Debug.Log("G_CORRECTED_1130: ground at 0; measured 22.72m auditorium width, open protected atrium, Wu passage restored, classrooms 19.56x20.76m; entry +X; open ground passage to cafeteria.");
                 var inst=GameObject.Find("G - Aulas y auditorio");
                 if(inst && SceneView.lastActiveSceneView)
                 {
@@ -232,13 +233,18 @@ namespace UPCH.Campus.Editor
                 if(l<2)
                 {
                     GridSlab(p,"Suelo_servicios",y,Rect.MinMaxRect(-5.65f,BathRear,0,-8.975f));
+                    if(l>0)
+                    {
                     Wall(p,"Fondo_servicios",new Vector2(-5.65f,BathRear),new Vector2(0,BathRear),y,H,concrete);
                     Wall(p,"Lateral_servicios",new Vector2(0,BathRear),new Vector2(0,-8.975f),y,H,concrete);
                     Wall(p,"Cierre_nucleo",new Vector2(-5.65f,BathRear),new Vector2(-5.65f,-8.975f),y,H,concrete);
-                    Stair(p,"Escalera_2_hall",-3.1f,-4.25f,y,H,2.20f,3.8f);
-                    Toilets(p,y,H);
+                    }
+                    Stair(p,"Escalera_2_hall",l==0?-4.42f:-3.1f,-4.25f,y,H,l==0?.95f:2.20f,3.8f);
+                    if(l>0)Toilets(p,y,H);
+                    else foreach(float x in new[]{-5.65f,0})
+                        Box(p,"Pilar_paso_trasero_comedor",new Vector3(x,H/2,BathRear),new Vector3(.25f,H,.25f),concrete,true);
                     // Actual narrow horizontal service windows on the Wu passage.
-                    foreach(float x in new[]{-4.15f,-1.65f})
+                    if(l>0)foreach(float x in new[]{-4.15f,-1.65f})
                     {
                         Box(p,"Ventana_alta_servicios",new Vector3(x,y+2.5f,BathRear-.115f),new Vector3(1.25f,.44f,.035f),dark,false);
                         Box(p,"Marco_ventana_servicios",new Vector3(x,y+2.75f,BathRear-.13f),new Vector3(1.30f,.035f,.045f),metal,false);
@@ -247,10 +253,8 @@ namespace UPCH.Campus.Editor
                 else Wall(p,"Cierre_superior_nucleo",new Vector2(-5.65f,-8.975f),new Vector2(0,-8.975f),y,H,concrete);
                 if(l==0)
                 {
-                    Wall(p,"Puerta_principal_retranqueada",new Vector2(-5.65f,5.15f),new Vector2(0,5.15f),0,3.15f,concrete,.5f,3.6f);
+                    Wall(p,"Puerta_principal_retranqueada",new Vector2(-5.65f,5.15f),new Vector2(0,5.15f),0,3.15f,concrete,.5f,4.3f);
                     UnityEngine.Object.DestroyImmediate(p.Find("Puerta_principal_retranqueada_hoja").gameObject);
-                    foreach(float x in new[]{-4.60f,-1.05f})
-                        Box(p,"Hoja_vidrio_acceso_abierta",new Vector3(x,1.15f,4.70f),new Vector3(.045f,2.3f,.85f),dark,false);
                     Box(p,"Viga_frontal_portico",new Vector3(-2.825f,3.35f,7.4f),new Vector3(5.65f,.40f,.42f),concrete,true);
                     Box(p,"Techo_portico",new Vector3(-2.825f,3.10f,6.275f),new Vector3(5.35f,.10f,2.25f),concrete,true);
                 }
@@ -264,13 +268,10 @@ namespace UPCH.Campus.Editor
             foreach(float z in new[]{BathRear,-8.975f})RoofRails(root,new Vector2(-5.65f,z),new Vector2(0,z),2*H);
             RoofRails(root,new Vector2(-5.65f,BathRear),new Vector2(-5.65f,-8.975f),2*H);
             RoofRails(root,new Vector2(-5.65f,7.4f),new Vector2(0,7.4f),3*H);
-            Transform patio=Group(root,"Patio_central_abierto_sin_sotano_3.20x2.65m");
-            foreach(float z in new[]{Atrium.yMin,Atrium.yMax})
-                Box(patio,"Borde_jardin",new Vector3(Atrium.center.x,.12f,z),new Vector3(Atrium.width,.24f,.10f),concrete,true);
-            foreach(float x in new[]{Atrium.xMin,Atrium.xMax})
-                Box(patio,"Borde_jardin",new Vector3(x,.12f,Atrium.center.y),new Vector3(.10f,.24f,Atrium.height),concrete,true);
-            Box(patio,"Tierra_patio",new Vector3(Atrium.center.x,.015f,Atrium.center.y),new Vector3(Atrium.width-.12f,.025f,Atrium.height-.12f),leaf,false);
-            for(int i=0;i<6;i++)Shrub(patio,new Vector3(-4.05f+(i%3)*1.0f,.25f,-.65f+(i/3)*1.3f),.68f);
+            // The ground floor is a public crossing, not a planted dead end.
+            // Keep the sky opening and upper guards, with an unobstructed route
+            // x=-3.00..-0.75 from z=+7.4 through the rear pilotis to the cafeteria.
+            Group(root,"Paso_publico_G_comedor_libre_en_planta_baja");
         }
 
         static void AtriumGuard(Transform p,float y)
